@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sweet Gourmet | Cupcakes Artesanais</title>
+  <style>
+    :root {
+      --primary: #c2185b;
+      --primary-dark: #880e4f;
+      --bg: #fff8fa;
+      --card: #ffffff;
+      --text: #2d2d2d;
+      --muted: #666666;
+      --success: #2e7d32;
+      --error: #c62828;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); display: flex; justify-content: center; }
+    .app-container { width: 100%; max-width: 480px; min-height: 100vh; background: var(--card); box-shadow: 0 0 20px rgba(0,0,0,0.08); display: flex; flex-direction: column; }
+    header { background: var(--primary); color: #fff; padding: 16px; text-align: center; }
+    header h1 { margin: 0; font-size: 1.3rem; }
+    header p { margin: 4px 0 0; font-size: 0.85rem; opacity: 0.9; }
+    nav { display: flex; border-bottom: 1px solid #eee; background: #fff; }
+    nav button { flex: 1; padding: 12px 8px; border: none; background: none; font-weight: 600; color: var(--muted); cursor: pointer; border-bottom: 3px solid transparent; }
+    nav button.active { color: var(--primary); border-bottom-color: var(--primary); }
+    main { padding: 16px; flex: 1; }
+    .section { display: none; }
+    .section.active { display: block; }
+    .card { border: 1px solid #f0dbe2; border-radius: 10px; padding: 12px; margin-bottom: 12px; background: #fff; }
+    .card-header { display: flex; justify-content: space-between; align-items: center; }
+    .card h3 { margin: 0 0 4px; font-size: 1rem; color: var(--primary-dark); }
+    .card p { margin: 0 0 8px; font-size: 0.85rem; color: var(--muted); }
+    .price { font-weight: bold; color: var(--text); }
+    .btn { background: var(--primary); color: #fff; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.85rem; }
+    .btn:hover { background: var(--primary-dark); }
+    .btn-outline { background: transparent; border: 1px solid var(--primary); color: var(--primary); padding: 4px 10px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+    .cart-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #f2f2f2; }
+    .qty-controls { display: flex; align-items: center; gap: 8px; }
+    .form-group { margin-top: 12px; }
+    .form-group label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; }
+    .form-group input, .form-group select { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 0.9rem; }
+    .alert { padding: 10px; border-radius: 6px; margin-top: 10px; font-size: 0.85rem; display: none; }
+    .alert.error { background: #ffebee; color: var(--error); border: 1px solid #ef9a9a; display: block; }
+    .alert.success { background: #e8f5e9; color: var(--success); border: 1px solid #a5d6a7; display: block; }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: bold; background: #fce4ec; color: var(--primary-dark); }
+    .total-box { font-size: 1.1rem; font-weight: bold; text-align: right; margin: 12px 0; }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <header>
+      <h1>🧁 Sweet Gourmet</h1>
+      <p>Cupcakes Artesanais • Pedido Rápido</p>
+    </header>
+
+    <nav>
+      <button class="tab-btn active" onclick="openTab('catalogo', this)">Cardápio</button>
+      <button class="tab-btn" onclick="openTab('carrinho', this)">Carrinho (<span id="cart-count">0</span>)</button>
+      <button class="tab-btn" onclick="openTab('pedidos', this)">Pedidos</button>
+      <button class="tab-btn" onclick="openTab('admin', this)">Loja (Admin)</button>
+    </nav>
+
+    <main>
+      <!-- CATÁLOGO -->
+      <section id="catalogo" class="section active">
+        <div id="product-list"></div>
+      </section>
+
+      <!-- CARRINHO E CHECKOUT -->
+      <section id="carrinho" class="section">
+        <h3>Seu Carrinho</h3>
+        <div id="cart-items"></div>
+        <div class="total-box">Total: R$ <span id="cart-total">0,00</span></div>
+
+        <div class="form-group">
+          <label for="customer-name">Seu Nome *</label>
+          <input type="text" id="customer-name" placeholder="Ex.: Ana Silva" />
+        </div>
+        <div class="form-group">
+          <label for="customer-address">Endereço de Entrega *</label>
+          <input type="text" id="customer-address" placeholder="Ex.: Rua das Flores, 123 - Apto 4" />
+        </div>
+        <div class="form-group">
+          <label for="payment-method">Forma de Pagamento</label>
+          <select id="payment-method">
+            <option value="PIX">PIX</option>
+            <option value="Cartão de Crédito">Cartão de Crédito</option>
+            <option value="Dinheiro">Dinheiro na entrega</option>
+          </select>
+        </div>
+
+        <div id="checkout-alert" class="alert"></div>
+        <button class="btn" style="width:100%; margin-top:14px; padding:12px;" onclick="finishOrder()">Finalizar Pedido</button>
+      </section>
+
+      <!-- MEUS PEDIDOS -->
+      <section id="pedidos" class="section">
+        <h3>Acompanhamento de Pedidos</h3>
+        <div id="customer-orders"></div>
+      </section>
+
+      <!-- PAINEL ADMIN -->
+      <section id="admin" class="section">
+        <h3>Gestão da Loja (Atualizar Status)</h3>
+        <p style="font-size:0.85rem; color:#666;">Avance o status dos pedidos em tempo real:</p>
+        <div id="admin-orders"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const PRODUCTS = [
+      { id: 1, name: "Red Velvet Clássico", desc: "Massa aveludada de cacau suave com cobertura de cream cheese.", price: 14.50 },
+      { id: 2, name: "Belga Chocolate Intenso", desc: "Massa 70% cacau recheada com ganache meio amargo e raspas belgas.", price: 16.00 },
+      { id: 3, name: "Pistache & Framboesa", desc: "Massa de baunilha com creme de pistache artesanal e geleia fresca.", price: 18.00 },
+      { id: 4, name: "Limão Siciliano & Merengue", desc: "Curd cítrico de limão siciliano com merengue suíço maçaricado.", price: 15.00 },
+      { id: 5, name: "Doce de Leite & Flor de Sal", desc: "Massa de churros com recheio cremoso e toque de flor de sal.", price: 14.00 }
+    ];
+
+    let cart = [];
+    let orders = JSON.parse(localStorage.getItem('cupcake_orders')) || [];
+
+    function formatBRL(val) {
+      return val.toFixed(2).replace('.', ',');
+    }
+
+    function openTab(tabId, btn) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(tabId).classList.add('active');
+      btn.classList.add('active');
+      if (tabId === 'pedidos') renderOrders();
+      if (tabId === 'admin') renderAdmin();
+    }
+
+    function renderProducts() {
+      const list = document.getElementById('product-list');
+      list.innerHTML = PRODUCTS.map(p => `
+        <div class="card">
+          <div class="card-header">
+            <h3>${p.name}</h3>
+            <span class="price">R$ ${formatBRL(p.price)}</span>
+          </div>
+          <p>${p.desc}</p>
+          <button class="btn" onclick="addToCart(${p.id})">+ Adicionar</button>
+        </div>
+      `).join('');
+    }
+
+    function addToCart(id) {
+      const item = cart.find(c => c.id === id);
+      if (item) {
+        item.qty++;
+      } else {
+        const prod = PRODUCTS.find(p => p.id === id);
+        cart.push({ ...prod, qty: 1 });
+      }
+      updateCartUI();
+    }
+
+    function changeQty(id, delta) {
+      const idx = cart.findIndex(c => c.id === id);
+      if (idx === -1) return;
+      cart[idx].qty += delta;
+      if (cart[idx].qty <= 0) cart.splice(idx, 1);
+      updateCartUI();
+    }
+
+    function updateCartUI() {
+      const container = document.getElementById('cart-items');
+      const countEl = document.getElementById('cart-count');
+      const totalEl = document.getElementById('cart-total');
+
+      const totalQty = cart.reduce((acc, i) => acc + i.qty, 0);
+      const totalPrice = cart.reduce((acc, i) => acc + (i.price * i.qty), 0);
+
+      countEl.textContent = totalQty;
+      totalEl.textContent = formatBRL(totalPrice);
+
+      if (cart.length === 0) {
+        container.innerHTML = '<p style="color:#777; font-size:0.9rem;">Seu carrinho está vazio.</p>';
+        return;
+      }
+
+      container.innerHTML = cart.map(item => `
+        <div class="cart-item">
+          <div>
+            <strong>${item.name}</strong><br>
+            <small>R$ ${formatBRL(item.price)} un.</small>
+          </div>
+          <div class="qty-controls">
+            <button class="btn-outline" onclick="changeQty(${item.id}, -1)">-</button>
+            <span>${item.qty}</span>
+            <button class="btn-outline" onclick="changeQty(${item.id}, 1)">+</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function showAlert(msg, type) {
+      const el = document.getElementById('checkout-alert');
+      el.textContent = msg;
+      el.className = 'alert ' + type;
+    }
+
+    function finishOrder() {
+      const name = document.getElementById('customer-name').value.trim();
+      const address = document.getElementById('customer-address').value.trim();
+      const payment = document.getElementById('payment-method').value;
+
+      if (cart.length === 0) {
+        showAlert('Adicione pelo menos 1 cupcake ao carrinho antes de finalizar.', 'error');
+        return;
+      }
+      if (!name || !address) {
+        showAlert('Preencha seu nome e endereço de entrega para continuar.', 'error');
+        return;
+      }
+
+      const newOrder = {
+        id: '#' + Math.floor(1000 + Math.random() * 9000),
+        customer: name,
+        address: address,
+        payment: payment,
+        items: cart.map(i => `${i.qty}x ${i.name}`).join(', '),
+        total: cart.reduce((acc, i) => acc + (i.price * i.qty), 0),
+        status: 'Recebido',
+        createdAt: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+      };
+
+      orders.unshift(newOrder);
+      localStorage.setItem('cupcake_orders', JSON.stringify(orders));
+      cart = [];
+      updateCartUI();
+      document.getElementById('customer-name').value = '';
+      document.getElementById('customer-address').value = '';
+      showAlert(`Pedido ${newOrder.id} realizado com sucesso! Acompanhe na aba Pedidos.`, 'success');
+    }
+
+    function renderOrders() {
+      const el = document.getElementById('customer-orders');
+      if (orders.length === 0) {
+        el.innerHTML = '<p style="color:#777;">Nenhum pedido realizado ainda.</p>';
+        return;
+      }
+      el.innerHTML = orders.map(o => `
+        <div class="card">
+          <div class="card-header">
+            <strong>Pedido ${o.id} (${o.createdAt})</strong>
+            <span class="badge">${o.status}</span>
+          </div>
+          <p style="margin-top:6px;"><strong>Cliente:</strong> ${o.customer}</p>
+          <p><strong>Itens:</strong> ${o.items}</p>
+          <p><strong>Entrega:</strong> ${o.address} • <strong>Pgto:</strong> ${o.payment}</p>
+          <p class="price">Total: R$ ${formatBRL(o.total)}</p>
+        </div>
+      `).join('');
+    }
+
+    function nextStatus(id) {
+      const flow = ['Recebido', 'Em preparo', 'Saiu para entrega', 'Entregue'];
+      const order = orders.find(o => o.id === id);
+      if (!order) return;
+      const idx = flow.indexOf(order.status);
+      if (idx < flow.length - 1) {
+        order.status = flow[idx + 1];
+        localStorage.setItem('cupcake_orders', JSON.stringify(orders));
+        renderAdmin();
+      }
+    }
+
+    function renderAdmin() {
+      const el = document.getElementById('admin-orders');
+      if (orders.length === 0) {
+        el.innerHTML = '<p style="color:#777;">Nenhum pedido registrado na loja.</p>';
+        return;
+      }
+      el.innerHTML = orders.map(o => `
+        <div class="card">
+          <div class="card-header">
+            <strong>${o.id} — ${o.customer}</strong>
+            <span class="badge">${o.status}</span>
+          </div>
+          <p style="margin-top:6px;">${o.items}</p>
+          <p>Total: R$ ${formatBRL(o.total)} (${o.payment})</p>
+          ${o.status !== 'Entregue' ? `<button class="btn" onclick="nextStatus('${o.id}')">Avançar Status</button>` : '<small style="color:green; font-weight:bold;">✔ Pedido Concluído</small>'}
+        </div>
+      `).join('');
+    }
+
+    renderProducts();
+    updateCartUI();
+  </script>
+</body>
+</html>
