@@ -104,6 +104,7 @@
       <section id="admin" class="section">
         <h3>Gestão da Loja (Atualizar Status)</h3>
         <p style="font-size:0.85rem; color:#666;">Avance o status dos pedidos em tempo real:</p>
+        <button class="btn-outline" style="margin-bottom: 12px;" onclick="clearOrders()">Limpar Histórico de Pedidos</button>
         <div id="admin-orders"></div>
       </section>
     </main>
@@ -291,6 +292,13 @@
 
     renderProducts();
     updateCartUI();
+
+    function clearOrders() {
+      localStorage.removeItem('cupcake_orders');
+      orders = [];
+      renderAdmin();
+      renderOrders();
+    }
   </script>
 </body>
 </html>
